@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おみくじ⛩️</title>
+<style>
+  body {
+    margin:0; height:100vh;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    background:#fff8f0;
+    font-family:"Yu Gothic","Noto Sans JP",sans-serif;
+  }
+  .torii {
+    width:260px; margin-bottom:16px;
+  }
+  .panel {
+    position:relative;
+    padding:24px;
+    border:4px solid #c81e2b;
+    border-radius:16px;
+    background:#fff;
+    text-align:center;
+  }
+  .reel {
+    font-size:120px;  /* ←大きさ固定 */
+    font-weight:900;
+    color:#c81e2b;
+  }
+  .btn {
+    margin-top:16px;
+    font-size:24px;   /* ←大きめボタン */
+    padding:12px 28px;
+    border:none;
+    border-radius:10px;
+    background:#c81e2b;
+    color:#fff;
+    cursor:pointer;
+  }
+  canvas#fx {
+    position:absolute; inset:0;
+    pointer-events:none;
+  }
+</style>
+</head>
+<body>
+  <!-- 鳥居（少し縦長） -->
+  <svg class="torii" viewBox="0 0 600 400" role="img" aria-label="鳥居">
+    <rect x="30" y="40" width="540" height="36" rx="10" fill="#d82832"/>
+    <rect x="70" y="80" width="460" height="22" rx="6" fill="#b81a25"/>
+    <rect x="110" y="160" width="380" height="20" rx="4" fill="#b81a25"/>
+    <rect x="120" y="100" width="40" height="250" fill="#c81e2b"/>
+    <rect x="440" y="100" width="40" height="250" fill="#c81e2b"/>
+    <rect x="110" y="340" width="60" height="14" fill="#97131b"/>
+    <rect x="430" y="340" width="60" height="14" fill="#97131b"/>
+    <rect x="286" y="140" width="28" height="140" fill="#97131b" rx="4"/>
+  </svg>
+
+  <div class="panel">
+    <canvas id="fx"></canvas>
+    <div id="reel" class="reel">—</div>
+    <button id="toggleBtn" class="btn">スタート</button>
+  </div>
+
+<script>
+const LABELS=["大吉","中吉","小吉","吉","凶"];
+let spinning=false,timer=null,idx=0;
+const reelEl=document.getElementById("reel"),
+      btn=document.getElementById("toggleBtn"),
+      canvas=document.getElementById("fx"),
+      ctx=canvas.getContext("2d",{alpha:true});
+
+let W=0,H=0,DPR=window.devicePixelRatio||1;
+function resize(){
+  W=canvas.clientWidth*DPR;H=canvas.clientHeight*DPR;
+  canvas.width=W;canvas.height=H;
+}
+resize();addEventListener("resize",resize);
+
+const particles=[];
+function spawnSparkles(){
+  const rect=reelEl.getBoundingClientRect();
+  const cx=(rect.left+rect.width/2-canvas.getBoundingClientRect().left)*DPR;
+  const cy=(rect.top+rect.height/2-canvas.getBoundingClientRect().top)*DPR;
+  for(let i=0;i<100;i++){
+    const ang=Math.random()*Math.PI*2,spd=2+Math.random()*5;
+    particles.push({
+      x:cx,y:cy,
+      vx:Math.cos(ang)*spd*DPR,vy:Math.sin(ang)*spd*DPR,
+      life:700+Math.random()*500,age:0,
+      size:(1+Math.random()*2)*DPR
+    });
+  }
+}
+function loop(t){
+  ctx.clearRect(0,0,W,H);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.age+=16;
+    if(p.age>p.life){particles.splice(i,1);continue;}
+    p.vy+=0.02*DPR;p.x+=p.vx;p.y+=p.vy;
+    const alpha=1-p.age/p.life;
+    ctx.beginPath();
+    ctx.fillStyle=`hsla(${45+Math.random()*15},100%,${60+Math.random()*20}%,${alpha})`;
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fill();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function start(){
+  if(spinning) return;
+  spinning=true;
+  btn.textContent="ストップ";
+  timer=setInterval(()=>{idx=(idx+1)%LABELS.length;reelEl.textContent=LABELS[idx];},80);
+}
+function stop(){
+  spinning=false;clearInterval(timer);
+  reelEl.textContent=LABELS[Math.floor(Math.random()*LABELS.length)];
+  btn.textContent="もう一回";
+  spawnSparkles();
+}
+btn.onclick=()=>{spinning?stop():start();}
+</script>
+</body>
+</html>
